@@ -1,0 +1,31 @@
+name: Wardowl
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # GitHub issues the token for Wardowl, no secret needed
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  inventory:
+    # Only main: it is what runs in production. A manual run on another branch skips.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      # The agent stays outside the checkout so the scan does not report the binary itself.
+      - name: Report dependencies to Wardowl
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/wardowl-agent" https://wardowl.ch/download/wardowl-agent/linux/amd64
+          chmod +x "$RUNNER_TEMP/wardowl-agent"
+          "$RUNNER_TEMP/wardowl-agent" scan --server https://wardowl.ch --org org_5mag2d0hr80bepy1
